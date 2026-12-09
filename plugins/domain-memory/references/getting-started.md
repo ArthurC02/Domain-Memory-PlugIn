@@ -63,6 +63,8 @@ $ domain-memory discover-sources
 ...
 ```
 
+A repository laid out otherwise names its own places, such as `--requirement-root product/specs` or `--boundary-root src/contexts`; [`discover-sources`](script-api.md#discover-sources) lists them, and `init-domain-memory` takes the same flags.
+
 ## 4. Start the Domain Memory
 
 `init-domain-memory` writes the Registry where you say, from the sources you chose, under a policy you choose. `local-draft-only` keeps every record a candidate until you name who approves facts; `Library team` stands for whoever can say these are the right sources.

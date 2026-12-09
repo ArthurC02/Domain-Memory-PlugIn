@@ -2,6 +2,13 @@
 
 Notable changes to the Domain Memory plugin, newest first. The format follows Keep a Changelog, and versions follow Semantic Versioning: a minor version adds or changes behavior, a patch version only fixes it. Versions before 0.10.0 are recorded in the repository history only.
 
+## 7.4.1
+
+### Fixed
+
+- The pages an Agent follows now say how to use 7.4.0's declarations. Without that, an Agent initializing a Domain Memory for an unusual layout still left `readiness` reporting `missing`. Step 0 of the workflow and getting-started say to re-run `discover-sources` with the roots the repository uses and to give `init-domain-memory` the same flags. AGENTS.md says that a check a repository runs through its own command is declared in the policy, not assumed.
+- The README, `action.yml` and the install scripts pin the current release in their examples; 7.4.0 left them at v7.3.0.
+
 ## 7.4.0
 
 A repository laid out unlike the defaults can declare where its sources and checks are, instead of reading as if it had none.

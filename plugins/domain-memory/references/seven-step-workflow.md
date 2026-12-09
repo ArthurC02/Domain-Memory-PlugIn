@@ -6,7 +6,7 @@ A brownfield refactoring that preserves the reviewed model takes the [brownfield
 
 ## Before Step 0: Map repository sources
 
-Run `discover-sources --repo-root <repo>` without writing output. Present the candidate paths to the developer and ask which paths should be trusted as Domain Memory sources and where the Registry should live inside the repository. Do not choose a default directory.
+Run `discover-sources --repo-root <repo>` without writing output. Present the candidate paths to the developer and ask which paths should be trusted as Domain Memory sources and where the Registry should live inside the repository. Do not choose a default directory. When it reports a kind `missing` that the repository has, because the repository keeps it elsewhere, run it again with the roots the developer names (`--requirement-root`, `--contract-root`, `--test-root`, `--boundary-root`, `--decision-root`, `--implementation-root`), and give `init-domain-memory` the same flags so the policy keeps them for every later `readiness`.
 
 Once the developer has explicitly chosen both, run `init-domain-memory --repo-root <repo> --output <chosen-path> --source <chosen-source> --storage-mode tracked --data-classification internal --review-mode local-draft-only --source-authority <developer>`, giving `--source` once for every selected source:
 
