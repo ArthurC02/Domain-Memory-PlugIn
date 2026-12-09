@@ -7,13 +7,51 @@ use crate::files::load_json;
 use crate::gates;
 use crate::impact::{self, Library};
 use crate::json::{Object, Value};
+use crate::policy::{self, existing_policy, policy_path};
 use crate::py::{self, PurePath};
-use crate::store::Registry;
+use crate::sources::Profile;
+use crate::store::{self, Registry};
 
 const DEFAULT_TIMEOUT_SECONDS: i64 = 600;
 
+/// The policy of the Domain Memory named by `--registry-root`, or of the one the
+/// repository holds; none when it holds none or several.
+fn gates_policy(invocation: &Invocation, repo: &str) -> Result<Option<(PathBuf, Object)>, String> {
+    let registry = match invocation.text("registry_root") {
+        Some(given) => Some(py::resolve(given)),
+        None => match store::domain_memories_in(&py::resolve(repo)) {
+            Ok(store::Listed::Places(found)) if found.len() == 1 => found.into_iter().next(),
+            _ => None,
+        },
+    };
+    let Some(registry) = registry else {
+        return Ok(None);
+    };
+    Ok(existing_policy(&registry)?.map(|policy| (policy_path(&registry), policy)))
+}
+
 pub fn quality_gates(invocation: &Invocation) -> Result<i32, String> {
-    let report = gates::quality_gates(invocation.text("repo_root").unwrap_or("."))?;
+    let repo = invocation.text("repo_root").unwrap_or(".");
+    let found = gates_policy(invocation, repo)?;
+    let section = found
+        .as_ref()
+        .and_then(|(_, policy)| policy.get("project_profile"));
+    let errors = policy::profile_errors(section);
+    if let (Some((path, _)), false) = (&found, errors.is_empty()) {
+        return Err(format!(
+            "{} has an invalid project_profile: {}",
+            py::shown(path),
+            errors.join("; ")
+        ));
+    }
+    let declared_in = found
+        .as_ref()
+        .map(|(path, _)| store::shown_path(path, Some(&py::resolve(repo))));
+    let report = gates::quality_gates(
+        repo,
+        &Profile::from_section(section),
+        declared_in.as_deref(),
+    )?;
     crate::print_json(&report);
     Ok(0)
 }

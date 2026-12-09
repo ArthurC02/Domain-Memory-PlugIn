@@ -37,8 +37,14 @@ const PROFILE_KEYS: &[&str] = &[
     "excluded_directories",
     "decision_roots",
     "boundary_markers",
+    "requirement_roots",
+    "contract_roots",
+    "test_roots",
+    "boundary_roots",
 ];
 const BARE_NAME_KEYS: &[&str] = &["excluded_directories", "boundary_markers"];
+pub const QUALITY_GATES_KEY: &str = "quality_gates";
+pub const GATE_KINDS: [&str; 6] = ["lint", "types", "architecture", "tests", "hooks", "ci"];
 
 const DEFAULT_QUERY_RESULTS: usize = 100;
 
@@ -322,7 +328,13 @@ pub fn profile_errors(value: Option<&Value>) -> Vec<String> {
             )];
         }
     };
-    let mut errors = unknown_keys("project_profile", value, PROFILE_KEYS);
+    let known: Vec<&str> = PROFILE_KEYS
+        .iter()
+        .copied()
+        .chain([QUALITY_GATES_KEY])
+        .collect();
+    let mut errors = unknown_keys("project_profile", value, &known);
+    errors.extend(gate_errors(value.get(QUALITY_GATES_KEY)));
     for key in PROFILE_KEYS {
         let Some(items) = value.get(key) else {
             continue;
@@ -332,6 +344,44 @@ pub fn profile_errors(value: Option<&Value>) -> Vec<String> {
             errors.extend(entry_errors(key, items.as_array().unwrap_or_default()));
         } else {
             errors.extend(listed);
+        }
+    }
+    errors
+}
+
+fn gate_errors(gates: Option<&Value>) -> Vec<String> {
+    let name = format!("project_profile.{QUALITY_GATES_KEY}");
+    let Some(gates) = gates else {
+        return Vec::new();
+    };
+    let Some(gates) = gates.as_array() else {
+        return vec![format!("{name} must be a list, got {}", kind_of(gates))];
+    };
+    let mut errors = Vec::new();
+    for (index, gate) in gates.iter().enumerate() {
+        let Some(gate) = gate.as_object() else {
+            errors.push(format!(
+                "{name}[{index}] must be an object with kind and command, got {}",
+                kind_of(gate)
+            ));
+            continue;
+        };
+        errors.extend(unknown_keys(
+            &format!("{name}[{index}]"),
+            gate,
+            &["kind", "command"],
+        ));
+        if !one_of(gate, "kind", &GATE_KINDS) {
+            errors.push(format!(
+                "{name}[{index}].kind must be one of {}, got {}",
+                GATE_KINDS.join(", "),
+                message_repr(gate.get("kind").unwrap_or(&Value::Null))
+            ));
+        }
+        if !text(gate, "command").is_some_and(|command| !py::strip(command).is_empty()) {
+            errors.push(format!(
+                "{name}[{index}].command must be the command that runs the check"
+            ));
         }
     }
     errors
@@ -439,6 +489,14 @@ const AMENDABLE_FIELDS: &[(&str, &[&str])] = &[
     ),
     ("decision_roots", &["project_profile", "decision_roots"]),
     ("boundary_markers", &["project_profile", "boundary_markers"]),
+    (
+        "requirement_roots",
+        &["project_profile", "requirement_roots"],
+    ),
+    ("contract_roots", &["project_profile", "contract_roots"]),
+    ("test_roots", &["project_profile", "test_roots"]),
+    ("boundary_roots", &["project_profile", "boundary_roots"]),
+    ("quality_gates", &["project_profile", "quality_gates"]),
 ];
 const LIST_FIELDS: &[&str] = &[
     "authorized_signers",
@@ -446,6 +504,10 @@ const LIST_FIELDS: &[&str] = &[
     "excluded_directories",
     "decision_roots",
     "boundary_markers",
+    "requirement_roots",
+    "contract_roots",
+    "test_roots",
+    "boundary_roots",
 ];
 const NO_VERIFIER: &str = "leaving local-draft-only requires the verifier that replaces it, one of git-signed-commit: a review mode and the authority that backs it move together";
 
@@ -466,6 +528,14 @@ fn amended_value(field: &str, value: &str) -> Result<Value, String> {
                 .map(|entry| Value::Str(entry.to_string()))
                 .collect(),
         ));
+    }
+    if field == QUALITY_GATES_KEY {
+        return json::parse(value).map_err(|_| {
+            format!(
+                "{field} takes a JSON list such as [{{\"kind\": \"tests\", \"command\": \"make test\"}}], got {}",
+                py::repr(value)
+            )
+        });
     }
     if field == "distinct_signer" {
         return match py::strip(value).to_lowercase().as_str() {
@@ -640,4 +710,33 @@ pub fn amend_policy_fields(
         changes.iter().try_for_each(|change| append(root, change))
     })?;
     Ok(changes)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::profile_errors;
+    use crate::json;
+
+    #[test]
+    fn a_declared_quality_gate_needs_a_known_kind_and_a_command() {
+        let valid = json::parse(r#"{"quality_gates": [{"kind": "lint", "command": "make lint"}]}"#)
+            .unwrap();
+        assert!(profile_errors(Some(&valid)).is_empty());
+        let invalid = json::parse(
+            r#"{"quality_gates": [{"kind": "style", "command": " ", "path": "x"}, "make"]}"#,
+        )
+        .unwrap();
+        let errors = profile_errors(Some(&invalid)).join("\n");
+        for expected in [
+            "[0].path is not a known key",
+            "[0].kind must be one of",
+            "[0].command",
+            "[1] must be an object",
+        ] {
+            assert!(
+                errors.contains(expected),
+                "{expected} missing from {errors}"
+            );
+        }
+    }
 }

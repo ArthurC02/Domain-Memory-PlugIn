@@ -14,7 +14,7 @@ use crate::listing::{
     tracked_listing_of,
 };
 use crate::okf::truthy;
-use crate::policy::validate_policy;
+use crate::policy::{QUALITY_GATES_KEY, validate_policy};
 use crate::py::{self, Raised};
 use crate::sha256::Sha256;
 use crate::store::{SOURCE_MAP_FORMAT, domain_memory_hint, shown_path};
@@ -51,11 +51,27 @@ const REQUIREMENT_ROOTS: [&str; 5] = [
 const CONTRACT_ROOTS: [&str; 3] = ["contracts", "openapi", "asyncapi"];
 const INSTRUCTION_CAUTION: &str = "These files exist to steer agents working in this repository. They are rewritten whenever the workflow changes, and a Domain Memory that rests on one loses its evidence when it is. Select them only for a domain fact no other source states, and record the gap.";
 
+/// Profile keys a policy holds only when a repository declares them, so a
+/// policy written before they existed, or without them, reads as it always did.
+const DECLARED_ONLY_KEYS: [&str; 5] = [
+    "requirement_roots",
+    "contract_roots",
+    "test_roots",
+    "boundary_roots",
+    QUALITY_GATES_KEY,
+];
+
 pub struct Profile {
     implementation_roots: Vec<Value>,
     excluded_directories: Vec<Value>,
     decision_roots: Vec<Value>,
     boundary_markers: Vec<Value>,
+    requirement_roots: Vec<Value>,
+    contract_roots: Vec<Value>,
+    test_roots: Vec<Value>,
+    boundary_roots: Vec<Value>,
+    quality_gates: Vec<Value>,
+    declared: Object,
 }
 
 impl Profile {
@@ -70,12 +86,63 @@ impl Profile {
                     .collect(),
             }
         };
+        let mut declared = Object::new();
+        for key in DECLARED_ONLY_KEYS {
+            if let Some(value) = given.and_then(|given| given.get(key)) {
+                declared.insert(key, value.clone());
+            }
+        }
         Self {
             implementation_roots: listed("implementation_roots", &DEFAULT_IMPLEMENTATION_ROOTS),
             excluded_directories: listed("excluded_directories", &[]),
             decision_roots: listed("decision_roots", &DEFAULT_DECISION_ROOTS),
             boundary_markers: listed("boundary_markers", &DEFAULT_BOUNDARY_MARKERS),
+            requirement_roots: listed("requirement_roots", &REQUIREMENT_ROOTS),
+            contract_roots: listed("contract_roots", &CONTRACT_ROOTS),
+            test_roots: listed("test_roots", &[]),
+            boundary_roots: listed("boundary_roots", &[]),
+            quality_gates: listed(QUALITY_GATES_KEY, &[]),
+            declared,
         }
+    }
+
+    /// The gates the repository declares: `(kind, command)` pairs.
+    pub fn quality_gates(&self) -> Vec<(String, String)> {
+        self.quality_gates
+            .iter()
+            .filter_map(Value::as_object)
+            .filter_map(|gate| {
+                Some((
+                    gate.get("kind")?.as_str()?.to_string(),
+                    gate.get("command")?.as_str()?.to_string(),
+                ))
+            })
+            .collect()
+    }
+
+    /// A test file by its name, or any file under a declared test root.
+    pub fn is_test(&self, relative: &str) -> bool {
+        is_test_file(file_name(relative))
+            || texts(&self.test_roots).any(|root| relative.starts_with(&format!("{root}/")))
+    }
+
+    /// Each directory directly beneath a declared boundary root that holds a listed file.
+    fn boundary_directories(&self, files: &[String]) -> Vec<String> {
+        let mut found: Vec<String> = texts(&self.boundary_roots)
+            .flat_map(|root| {
+                let prefix = format!("{root}/");
+                files
+                    .iter()
+                    .filter_map(|entry| {
+                        let (child, _) = entry.strip_prefix(&prefix)?.split_once('/')?;
+                        Some(format!("{prefix}{child}"))
+                    })
+                    .collect::<Vec<_>>()
+            })
+            .collect();
+        found.sort();
+        found.dedup();
+        found
     }
 
     pub fn of_policy(policy: Option<&Object>) -> Self {
@@ -97,6 +164,9 @@ impl Profile {
             "boundary_markers",
             Value::Array(self.boundary_markers.clone()),
         );
+        for (key, value) in self.declared.iter() {
+            section.insert(key.as_str(), value.clone());
+        }
         Value::Object(section)
     }
 
@@ -104,7 +174,7 @@ impl Profile {
         !self.excluded_directories.is_empty()
     }
 
-    fn excluded_set(&self) -> HashSet<String> {
+    pub fn excluded_set(&self) -> HashSet<String> {
         EXCLUDED_DIRECTORIES
             .iter()
             .map(|name| (*name).to_string())
@@ -214,14 +284,17 @@ pub fn discover_sources(
         .map(|base| format!("{}/", str_of(base)))
         .collect();
     let markers: HashSet<String> = texts(&profile.boundary_markers).collect();
+    let mut boundaries = sorted_where(&files.entries, |entry| {
+        bases.iter().any(|base| entry.starts_with(base)) && markers.contains(file_name(entry))
+    });
+    boundaries.extend(profile.boundary_directories(&files.entries));
+    boundaries.sort();
     let candidates = [
         sorted_where(&files.entries, |entry| {
             file_name(entry) == INSTRUCTION_FILE_NAME
         }),
-        sorted_where(&files.entries, |entry| {
-            bases.iter().any(|base| entry.starts_with(base)) && markers.contains(file_name(entry))
-        }),
-        sorted_where(&files.entries, |entry| is_test_file(file_name(entry))),
+        boundaries,
+        sorted_where(&files.entries, |entry| profile.is_test(entry)),
     ];
     let every: Vec<String> = candidates.iter().flatten().cloned().collect();
     let ignored = ignored_among(&root, files, &every)?;
@@ -231,8 +304,6 @@ pub fn discover_sources(
             .filter(|entry| !ignored.contains(entry))
             .collect::<Vec<_>>()
     });
-    let named =
-        |names: &[&str]| -> Vec<String> { names.iter().map(|n| (*n).to_string()).collect() };
     let groups = [
         source_group(
             "repository_instructions",
@@ -250,13 +321,13 @@ pub fn discover_sources(
             "requirements",
             "intended behavior and acceptance criteria",
             None,
-            existing_directories(&root, &named(&REQUIREMENT_ROOTS)),
+            roots_among(&root, &profile.requirement_roots, "requirement_roots")?,
         ),
         source_group(
             "contracts",
             "inter-process promises and compatibility",
             None,
-            existing_directories(&root, &named(&CONTRACT_ROOTS)),
+            roots_among(&root, &profile.contract_roots, "contract_roots")?,
         ),
         source_group(
             "bounded_contexts",
@@ -1641,4 +1712,42 @@ pub fn refresh_confirmation_notice(selected_paths: &[String]) -> String {
         counted(count, "selected source"),
         selected_paths.join(", ")
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Profile;
+    use crate::json;
+
+    #[test]
+    fn a_declared_profile_names_test_roots_boundary_directories_and_gates() {
+        let section = json::parse(
+            r#"{"test_roots": ["verify"], "boundary_roots": ["code/domains"],
+                "quality_gates": [{"kind": "tests", "command": "make check"}]}"#,
+        )
+        .unwrap();
+        let profile = Profile::from_section(Some(&section));
+        assert!(profile.is_test("verify/suite/billing.rs"));
+        assert!(profile.is_test("src/a_test.go"));
+        assert!(!profile.is_test("verifyish/x.rs"));
+        let files = [
+            "code/domains/orders/y.rs",
+            "code/domains/billing/x.rs",
+            "code/domains/billing/deep/z.rs",
+            "code/domains/README.md",
+        ]
+        .map(String::from);
+        assert_eq!(
+            profile.boundary_directories(&files),
+            ["code/domains/billing", "code/domains/orders"]
+        );
+        assert_eq!(
+            profile.quality_gates(),
+            [("tests".to_string(), "make check".to_string())]
+        );
+        let written = profile.to_value();
+        assert!(written.as_object().unwrap().get("test_roots").is_some());
+        let plain = Profile::from_section(None).to_value();
+        assert!(plain.as_object().unwrap().get("test_roots").is_none());
+    }
 }

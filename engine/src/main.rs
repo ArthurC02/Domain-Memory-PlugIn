@@ -405,24 +405,7 @@ fn scan_secrets(invocation: &Invocation) -> Result<i32, String> {
 }
 
 fn discover_sources(invocation: &Invocation) -> Result<i32, String> {
-    let mut given = Object::new();
-    for (flag, key) in [
-        ("implementation_root", "implementation_roots"),
-        ("excluded_directory", "excluded_directories"),
-        ("decision_root", "decision_roots"),
-        ("boundary_marker", "boundary_markers"),
-    ] {
-        let values = invocation.texts(flag);
-        if !values.is_empty() {
-            let items = values.iter().map(|item| Value::Str(item.clone())).collect();
-            given.insert(key, Value::Array(items));
-        }
-    }
-    let given = Value::Object(given);
-    let errors = policy::profile_errors(Some(&given));
-    if !errors.is_empty() {
-        return Err(format!("invalid project profile: {}", errors.join("; ")));
-    }
+    let given = source_commands::given_profile(invocation)?;
     let root = py::resolve(invocation.text("repo_root").unwrap_or("."));
     let source_map = Value::Object(sources::discover_sources(
         &root,

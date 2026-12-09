@@ -2,6 +2,17 @@
 
 Notable changes to the Domain Memory plugin, newest first. The format follows Keep a Changelog, and versions follow Semantic Versioning: a minor version adds or changes behavior, a patch version only fixes it. Versions before 0.10.0 are recorded in the repository history only.
 
+## 7.4.0
+
+A repository laid out unlike the defaults can declare where its sources and checks are, instead of reading as if it had none.
+
+### Added
+
+- The policy's `project_profile` takes `requirement_roots` and `contract_roots`, which replace the built-in lists as `decision_roots` already did; `test_roots`, directories every file of which is a test, beside the files named like one; and `boundary_roots`, directories each of whose subdirectories is a bounded context, for a repository that marks a context by where it sits rather than by a marker file. `discover-sources` and `init-domain-memory` take them as the repeatable `--requirement-root`, `--contract-root`, `--test-root` and `--boundary-root`, `amend-policy` sets them, and `readiness` and every later discovery read them. Until now a repository that kept its requirements, contracts or tests elsewhere, or whose contexts are a directory level, was reported `missing` for kinds it has.
+- `project_profile.quality_gates` declares the checks a repository runs through its own commands, as `[{"kind": "lint", "command": "..."}]`, set with `amend-policy --set quality_gates=<JSON list>`. `quality-gates` lists each with its `command` and counts it like a found gate, so a repository whose formatting, warnings, architecture tests and suite run through its own build no longer reads as `standard: none`. `quality-gates` takes `--registry-root`, or reads the policy of the one Domain Memory the repository holds; its `test_roots` and `excluded_directories` now apply to the test count and the walk.
+
+A policy that declares none of these reads exactly as before, and a policy `init-domain-memory` writes holds the new keys only when they were given.
+
 ## 7.3.0
 
 ### Changed

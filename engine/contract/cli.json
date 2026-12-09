@@ -965,8 +965,8 @@
   },
   "quality-gates": {
    "prog": "domain-memory quality-gates",
-   "usage": "usage: domain-memory quality-gates [-h] [--repo-root REPO_ROOT]\n",
-   "help": "usage: domain-memory quality-gates [-h] [--repo-root REPO_ROOT]\n\noptions:\n  -h, --help            show this help message and exit\n  --repo-root REPO_ROOT\n                        default: the top level of the git repository the\n                        command runs in\n",
+   "usage": "usage: domain-memory quality-gates [-h] [--repo-root REPO_ROOT]\n                                   [--registry-root REGISTRY_ROOT]\n",
+   "help": "usage: domain-memory quality-gates [-h] [--repo-root REPO_ROOT]\n                                   [--registry-root REGISTRY_ROOT]\n\noptions:\n  -h, --help            show this help message and exit\n  --repo-root REPO_ROOT\n                        default: the top level of the git repository the\n                        command runs in\n  --registry-root REGISTRY_ROOT\n                        the Domain Memory whose policy declares gates;\n                        default: the one the repository holds\n",
    "actions": [
     {
      "dest": "help",
@@ -991,6 +991,17 @@
      "choices": null,
      "default": null,
      "discovered": true
+    },
+    {
+     "dest": "registry_root",
+     "options": [
+      "--registry-root"
+     ],
+     "kind": "store",
+     "required": false,
+     "type": "path",
+     "choices": null,
+     "default": null
     }
    ],
    "mutex": []
@@ -1577,8 +1588,8 @@
   },
   "discover-sources": {
    "prog": "domain-memory discover-sources",
-   "usage": "usage: domain-memory discover-sources [-h] [--repo-root REPO_ROOT]\n                                      [--output OUTPUT]\n                                      [--implementation-root IMPLEMENTATION_ROOT]\n                                      [--excluded-directory EXCLUDED_DIRECTORY]\n                                      [--decision-root DECISION_ROOT]\n                                      [--boundary-marker BOUNDARY_MARKER]\n",
-   "help": "usage: domain-memory discover-sources [-h] [--repo-root REPO_ROOT]\n                                      [--output OUTPUT]\n                                      [--implementation-root IMPLEMENTATION_ROOT]\n                                      [--excluded-directory EXCLUDED_DIRECTORY]\n                                      [--decision-root DECISION_ROOT]\n                                      [--boundary-marker BOUNDARY_MARKER]\n\noptions:\n  -h, --help            show this help message and exit\n  --repo-root REPO_ROOT\n                        default: the top level of the git repository the\n                        command runs in\n  --output OUTPUT\n  --implementation-root IMPLEMENTATION_ROOT\n                        repeatable\n  --excluded-directory EXCLUDED_DIRECTORY\n                        repeatable\n  --decision-root DECISION_ROOT\n                        repeatable\n  --boundary-marker BOUNDARY_MARKER\n                        repeatable\n",
+   "usage": "usage: domain-memory discover-sources [-h] [--repo-root REPO_ROOT]\n                                      [--output OUTPUT]\n                                      [--implementation-root IMPLEMENTATION_ROOT]\n                                      [--excluded-directory EXCLUDED_DIRECTORY]\n                                      [--decision-root DECISION_ROOT]\n                                      [--boundary-marker BOUNDARY_MARKER]\n                                      [--requirement-root REQUIREMENT_ROOT]\n                                      [--contract-root CONTRACT_ROOT]\n                                      [--test-root TEST_ROOT]\n                                      [--boundary-root BOUNDARY_ROOT]\n",
+   "help": "usage: domain-memory discover-sources [-h] [--repo-root REPO_ROOT]\n                                      [--output OUTPUT]\n                                      [--implementation-root IMPLEMENTATION_ROOT]\n                                      [--excluded-directory EXCLUDED_DIRECTORY]\n                                      [--decision-root DECISION_ROOT]\n                                      [--boundary-marker BOUNDARY_MARKER]\n                                      [--requirement-root REQUIREMENT_ROOT]\n                                      [--contract-root CONTRACT_ROOT]\n                                      [--test-root TEST_ROOT]\n                                      [--boundary-root BOUNDARY_ROOT]\n\noptions:\n  -h, --help            show this help message and exit\n  --repo-root REPO_ROOT\n                        default: the top level of the git repository the\n                        command runs in\n  --output OUTPUT\n  --implementation-root IMPLEMENTATION_ROOT\n                        repeatable\n  --excluded-directory EXCLUDED_DIRECTORY\n                        repeatable\n  --decision-root DECISION_ROOT\n                        repeatable\n  --boundary-marker BOUNDARY_MARKER\n                        repeatable\n  --requirement-root REQUIREMENT_ROOT\n                        repeatable\n  --contract-root CONTRACT_ROOT\n                        repeatable\n  --test-root TEST_ROOT\n                        repeatable\n  --boundary-root BOUNDARY_ROOT\n                        repeatable\n",
    "actions": [
     {
      "dest": "help",
@@ -1652,6 +1663,50 @@
      "dest": "boundary_marker",
      "options": [
       "--boundary-marker"
+     ],
+     "kind": "append",
+     "required": false,
+     "type": "str",
+     "choices": null,
+     "default": null
+    },
+    {
+     "dest": "requirement_root",
+     "options": [
+      "--requirement-root"
+     ],
+     "kind": "append",
+     "required": false,
+     "type": "str",
+     "choices": null,
+     "default": null
+    },
+    {
+     "dest": "contract_root",
+     "options": [
+      "--contract-root"
+     ],
+     "kind": "append",
+     "required": false,
+     "type": "str",
+     "choices": null,
+     "default": null
+    },
+    {
+     "dest": "test_root",
+     "options": [
+      "--test-root"
+     ],
+     "kind": "append",
+     "required": false,
+     "type": "str",
+     "choices": null,
+     "default": null
+    },
+    {
+     "dest": "boundary_root",
+     "options": [
+      "--boundary-root"
      ],
      "kind": "append",
      "required": false,
@@ -1752,8 +1807,8 @@
   },
   "init-domain-memory": {
    "prog": "domain-memory init-domain-memory",
-   "usage": "usage: domain-memory init-domain-memory [-h] [--repo-root REPO_ROOT]\n                                        --output OUTPUT --source SOURCE\n                                        --storage-mode {tracked,ignored,external}\n                                        --data-classification {public,internal,confidential,restricted}\n                                        --review-mode {local-draft-only,scm-verified}\n                                        --source-authority SOURCE_AUTHORITY\n                                        [--review-verifier {git-signed-commit,none}]\n                                        [--review-trigger {git-commit,git-push,none}]\n                                        [--ci-requirement {required,optional,none}]\n                                        [--authorized-signer AUTHORIZED_SIGNER]\n                                        [--distinct-signer]\n                                        [--implementation-root IMPLEMENTATION_ROOT]\n                                        [--excluded-directory EXCLUDED_DIRECTORY]\n                                        [--decision-root DECISION_ROOT]\n                                        [--boundary-marker BOUNDARY_MARKER]\n                                        [--include INCLUDE]\n                                        [--exclude EXCLUDE]\n",
-   "help": "usage: domain-memory init-domain-memory [-h] [--repo-root REPO_ROOT]\n                                        --output OUTPUT --source SOURCE\n                                        --storage-mode {tracked,ignored,external}\n                                        --data-classification {public,internal,confidential,restricted}\n                                        --review-mode {local-draft-only,scm-verified}\n                                        --source-authority SOURCE_AUTHORITY\n                                        [--review-verifier {git-signed-commit,none}]\n                                        [--review-trigger {git-commit,git-push,none}]\n                                        [--ci-requirement {required,optional,none}]\n                                        [--authorized-signer AUTHORIZED_SIGNER]\n                                        [--distinct-signer]\n                                        [--implementation-root IMPLEMENTATION_ROOT]\n                                        [--excluded-directory EXCLUDED_DIRECTORY]\n                                        [--decision-root DECISION_ROOT]\n                                        [--boundary-marker BOUNDARY_MARKER]\n                                        [--include INCLUDE]\n                                        [--exclude EXCLUDE]\n\noptions:\n  -h, --help            show this help message and exit\n  --repo-root REPO_ROOT\n                        default: the top level of the git repository the\n                        command runs in\n  --output OUTPUT       Registry directory to create, inside the repository\n  --source SOURCE       repeatable\n  --storage-mode {tracked,ignored,external}\n  --data-classification {public,internal,confidential,restricted}\n  --review-mode {local-draft-only,scm-verified}\n  --source-authority SOURCE_AUTHORITY\n                        who confirms the selected sources are the right ones,\n                        such as the domain owner's name\n  --review-verifier {git-signed-commit,none}\n  --review-trigger {git-commit,git-push,none}\n  --ci-requirement {required,optional,none}\n  --authorized-signer AUTHORIZED_SIGNER\n  --distinct-signer\n  --implementation-root IMPLEMENTATION_ROOT\n                        repeatable\n  --excluded-directory EXCLUDED_DIRECTORY\n                        repeatable\n  --decision-root DECISION_ROOT\n                        repeatable\n  --boundary-marker BOUNDARY_MARKER\n                        repeatable\n  --include INCLUDE\n  --exclude EXCLUDE\n",
+   "usage": "usage: domain-memory init-domain-memory [-h] [--repo-root REPO_ROOT]\n                                        --output OUTPUT --source SOURCE\n                                        --storage-mode {tracked,ignored,external}\n                                        --data-classification {public,internal,confidential,restricted}\n                                        --review-mode {local-draft-only,scm-verified}\n                                        --source-authority SOURCE_AUTHORITY\n                                        [--review-verifier {git-signed-commit,none}]\n                                        [--review-trigger {git-commit,git-push,none}]\n                                        [--ci-requirement {required,optional,none}]\n                                        [--authorized-signer AUTHORIZED_SIGNER]\n                                        [--distinct-signer]\n                                        [--implementation-root IMPLEMENTATION_ROOT]\n                                        [--excluded-directory EXCLUDED_DIRECTORY]\n                                        [--decision-root DECISION_ROOT]\n                                        [--boundary-marker BOUNDARY_MARKER]\n                                        [--requirement-root REQUIREMENT_ROOT]\n                                        [--contract-root CONTRACT_ROOT]\n                                        [--test-root TEST_ROOT]\n                                        [--boundary-root BOUNDARY_ROOT]\n                                        [--include INCLUDE]\n                                        [--exclude EXCLUDE]\n",
+   "help": "usage: domain-memory init-domain-memory [-h] [--repo-root REPO_ROOT]\n                                        --output OUTPUT --source SOURCE\n                                        --storage-mode {tracked,ignored,external}\n                                        --data-classification {public,internal,confidential,restricted}\n                                        --review-mode {local-draft-only,scm-verified}\n                                        --source-authority SOURCE_AUTHORITY\n                                        [--review-verifier {git-signed-commit,none}]\n                                        [--review-trigger {git-commit,git-push,none}]\n                                        [--ci-requirement {required,optional,none}]\n                                        [--authorized-signer AUTHORIZED_SIGNER]\n                                        [--distinct-signer]\n                                        [--implementation-root IMPLEMENTATION_ROOT]\n                                        [--excluded-directory EXCLUDED_DIRECTORY]\n                                        [--decision-root DECISION_ROOT]\n                                        [--boundary-marker BOUNDARY_MARKER]\n                                        [--requirement-root REQUIREMENT_ROOT]\n                                        [--contract-root CONTRACT_ROOT]\n                                        [--test-root TEST_ROOT]\n                                        [--boundary-root BOUNDARY_ROOT]\n                                        [--include INCLUDE]\n                                        [--exclude EXCLUDE]\n\noptions:\n  -h, --help            show this help message and exit\n  --repo-root REPO_ROOT\n                        default: the top level of the git repository the\n                        command runs in\n  --output OUTPUT       Registry directory to create, inside the repository\n  --source SOURCE       repeatable\n  --storage-mode {tracked,ignored,external}\n  --data-classification {public,internal,confidential,restricted}\n  --review-mode {local-draft-only,scm-verified}\n  --source-authority SOURCE_AUTHORITY\n                        who confirms the selected sources are the right ones,\n                        such as the domain owner's name\n  --review-verifier {git-signed-commit,none}\n  --review-trigger {git-commit,git-push,none}\n  --ci-requirement {required,optional,none}\n  --authorized-signer AUTHORIZED_SIGNER\n  --distinct-signer\n  --implementation-root IMPLEMENTATION_ROOT\n                        repeatable\n  --excluded-directory EXCLUDED_DIRECTORY\n                        repeatable\n  --decision-root DECISION_ROOT\n                        repeatable\n  --boundary-marker BOUNDARY_MARKER\n                        repeatable\n  --requirement-root REQUIREMENT_ROOT\n                        repeatable\n  --contract-root CONTRACT_ROOT\n                        repeatable\n  --test-root TEST_ROOT\n                        repeatable\n  --boundary-root BOUNDARY_ROOT\n                        repeatable\n  --include INCLUDE\n  --exclude EXCLUDE\n",
    "actions": [
     {
      "dest": "help",
@@ -1960,6 +2015,50 @@
      "dest": "boundary_marker",
      "options": [
       "--boundary-marker"
+     ],
+     "kind": "append",
+     "required": false,
+     "type": "str",
+     "choices": null,
+     "default": null
+    },
+    {
+     "dest": "requirement_root",
+     "options": [
+      "--requirement-root"
+     ],
+     "kind": "append",
+     "required": false,
+     "type": "str",
+     "choices": null,
+     "default": null
+    },
+    {
+     "dest": "contract_root",
+     "options": [
+      "--contract-root"
+     ],
+     "kind": "append",
+     "required": false,
+     "type": "str",
+     "choices": null,
+     "default": null
+    },
+    {
+     "dest": "test_root",
+     "options": [
+      "--test-root"
+     ],
+     "kind": "append",
+     "required": false,
+     "type": "str",
+     "choices": null,
+     "default": null
+    },
+    {
+     "dest": "boundary_root",
+     "options": [
+      "--boundary-root"
      ],
      "kind": "append",
      "required": false,

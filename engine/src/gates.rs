@@ -3,12 +3,13 @@ use std::path::{Path, PathBuf};
 
 use crate::git_governance::hooks_dir;
 use crate::json::{self, Object, Value};
-use crate::listing::{EXCLUDED_DIRECTORIES, ignored_among, listing_of};
+use crate::listing::{ignored_among, listing_of};
+use crate::policy::GATE_KINDS;
 use crate::py;
+use crate::sources::Profile;
 use crate::store::shown_path;
 
 const FORMAT: &str = "domain-memory-quality-gates/v1";
-const KINDS: [&str; 6] = ["lint", "types", "architecture", "tests", "hooks", "ci"];
 const STANDARD_KINDS: [&str; 3] = ["lint", "types", "architecture"];
 const GO_MODULE: &str = "go.mod";
 const FIXTURE_DIRECTORIES: [&str; 3] = ["fixtures", "__fixtures__", "testdata"];
@@ -97,6 +98,7 @@ struct Gate {
     tool: String,
     path: String,
     enabled: Option<bool>,
+    command: Option<String>,
 }
 
 impl Gate {
@@ -106,6 +108,7 @@ impl Gate {
             tool: tool.into(),
             path: path.to_string(),
             enabled: None,
+            command: None,
         }
     }
 
@@ -117,20 +120,15 @@ impl Gate {
         if let Some(enabled) = self.enabled {
             gate.insert("enabled", Value::Bool(enabled));
         }
+        if let Some(command) = &self.command {
+            gate.insert("command", Value::Str(command.clone()));
+        }
         Value::Object(gate)
     }
 }
 
 fn file_name(relative: &str) -> &str {
     relative.rsplit_once('/').map_or(relative, |(_, name)| name)
-}
-
-fn is_test_file(name: &str) -> bool {
-    name.ends_with("_test.go")
-        || name.ends_with("_test.py")
-        || name.contains(".test.")
-        || name.contains(".spec.")
-        || (name.starts_with("test_") && name.ends_with(".py"))
 }
 
 fn in_fixture(entry: &str) -> bool {
@@ -398,6 +396,20 @@ fn ci_gates(root: &Path) -> Vec<Gate> {
         .collect()
 }
 
+fn declared_gates(profile: &Profile, declared_in: &str) -> Vec<Gate> {
+    profile
+        .quality_gates()
+        .into_iter()
+        .filter_map(|(kind, command)| {
+            let kind = GATE_KINDS.iter().find(|known| **known == kind)?;
+            Some(Gate {
+                command: Some(command),
+                ..Gate::new(kind, "declared", declared_in)
+            })
+        })
+        .collect()
+}
+
 fn words(kinds: Vec<&str>) -> Value {
     Value::Array(
         kinds
@@ -407,7 +419,12 @@ fn words(kinds: Vec<&str>) -> Value {
     )
 }
 
-pub fn quality_gates(given: &str) -> Result<Value, String> {
+/// `declared_in` is the policy file, as shown, whose `project_profile` is `profile`.
+pub fn quality_gates(
+    given: &str,
+    profile: &Profile,
+    declared_in: Option<&str>,
+) -> Result<Value, String> {
     let root = py::resolve(given);
     if !root.is_dir() {
         return Err(format!(
@@ -415,13 +432,9 @@ pub fn quality_gates(given: &str) -> Result<Value, String> {
             py::PurePath::new(given).native()
         ));
     }
-    let excluded: HashSet<String> = EXCLUDED_DIRECTORIES
-        .iter()
-        .map(|name| (*name).to_string())
-        .collect();
-    let files = listing_of(&root, &excluded)?;
+    let files = listing_of(&root, &profile.excluded_set())?;
     let candidates = candidate_files(&files.entries);
-    let tests = sorted_where(&files.entries, |entry| is_test_file(file_name(entry)));
+    let tests = sorted_where(&files.entries, |entry| profile.is_test(entry));
     let asked: Vec<String> = candidates.iter().chain(&tests).cloned().collect();
     let ignored = ignored_among(&root, &files, &asked)?;
     let kept_candidates: Vec<&String> = candidates
@@ -439,10 +452,11 @@ pub fn quality_gates(given: &str) -> Result<Value, String> {
     gates.extend(installed);
     gates.extend(shipped);
     gates.extend(ci_gates(&root));
+    gates.extend(declared_gates(profile, declared_in.unwrap_or_default()));
     let mut present: Vec<&str> = gates.iter().map(|gate| gate.kind).collect();
     present.sort_unstable();
     present.dedup();
-    let missing = KINDS
+    let missing = GATE_KINDS
         .iter()
         .copied()
         .filter(|kind| !present.contains(kind))

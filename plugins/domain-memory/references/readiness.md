@@ -11,7 +11,7 @@
 | `brownfield` | An implementation source is discoverable. Existing Registry facts still require the normal review checks. | `read-and-maintain`, or `extract` when the supplied Registry holds no record yet | [domain-memory-read](../skills/domain-memory-read/SKILL.md), then [domain-memory-maintain](../skills/domain-memory-maintain/SKILL.md) after the change; [domain-memory-extract](../skills/domain-memory-extract/SKILL.md) for `extract` |
 | `dead` | A supplied Registry or source map is invalid, unverified, or stale, and no current product source is discoverable. | `recover-or-reconfirm` | No Skill: `recover-registry-update` for an interrupted write, `confirm-sources` or `refresh-sources` for a source map that is unverified or stale, as `blocks` names them |
 
-The state is a posture, not a verdict about project ownership, quality, or whether the project is commercially active. Missing tests do not make a project dead. A repository with an unusual layout may be reported as empty or greenfield; run `discover-sources` and let a developer choose the corpus.
+The state is a posture, not a verdict about project ownership, quality, or whether the project is commercially active. Missing tests do not make a project dead. A repository with an unusual layout may be reported as empty or greenfield, or with a source kind `missing` that it has; run `discover-sources` with the roots it uses (`--requirement-root`, `--contract-root`, `--test-root`, `--boundary-root` and the others [`discover-sources`](script-api.md#discover-sources) lists), let a developer choose the corpus, and record those roots in the policy's `project_profile` so every later `readiness` reads them.
 
 ## Output contract
 

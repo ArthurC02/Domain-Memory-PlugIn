@@ -4,7 +4,7 @@ Reviewed facts constrain what the code must do. This page is about whether the n
 
 ## Before writing
 
-1. **Find the repository's gates.** Run `quality-gates --repo-root <repo>` and read the configuration it lists for the command that runs each check. A change is not done until those are green, and a check turned green by a change of form alone is not met (see [When a gate forces the change](#when-a-gate-forces-the-change)). When the repository enforces none, say so in the report. Do not present a number or a named style guide as the project's standard, and do not add a tool or a configuration nobody asked for.
+1. **Find the repository's gates.** Run `quality-gates --repo-root <repo>` and read the configuration it lists for the command that runs each check; a gate the policy declares names its `command`. A change is not done until those are green, and a check turned green by a change of form alone is not met (see [When a gate forces the change](#when-a-gate-forces-the-change)). When the repository enforces none, say so in the report. Do not present a number or a named style guide as the project's standard, and do not add a tool or a configuration nobody asked for.
 2. **Look for what already exists.** Search for a helper, type, query, or constant that already does part of the work, and use it or extend it. A rule written twice gets changed in one place.
 3. **Read the neighbours.** Follow the local idiom, including the repository's convention on comments.
 

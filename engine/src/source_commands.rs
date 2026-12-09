@@ -11,11 +11,15 @@ use crate::revision::inside;
 use crate::sources::{self, Profile, selected_source_map, under};
 use crate::transaction::remove_tree;
 
-const PROFILE_FLAGS: [(&str, &str); 4] = [
+const PROFILE_FLAGS: [(&str, &str); 8] = [
     ("implementation_root", "implementation_roots"),
     ("excluded_directory", "excluded_directories"),
     ("decision_root", "decision_roots"),
     ("boundary_marker", "boundary_markers"),
+    ("requirement_root", "requirement_roots"),
+    ("contract_root", "contract_roots"),
+    ("test_root", "test_roots"),
+    ("boundary_root", "boundary_roots"),
 ];
 
 fn resolved(invocation: &Invocation, dest: &str) -> PathBuf {
@@ -33,7 +37,7 @@ fn strings(items: &[String]) -> Value {
     Value::Array(items.iter().map(|item| Value::Str(item.clone())).collect())
 }
 
-fn given_profile(invocation: &Invocation) -> Result<Value, String> {
+pub fn given_profile(invocation: &Invocation) -> Result<Value, String> {
     let mut given = Object::new();
     for (flag, key) in PROFILE_FLAGS {
         let values = invocation.texts(flag);
