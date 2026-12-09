@@ -2,7 +2,7 @@ use std::path::{Path, PathBuf};
 
 use crate::coverage::SourceKinds;
 use crate::digits::decimal_value;
-use crate::evidence::{MAX_EVIDENCE_BYTES, WIDEN_TO_UNIQUE, rows};
+use crate::evidence::{MAX_EVIDENCE_BYTES, WIDEN_TO_UNIQUE, excerpt_digest, excerpt_matches, rows};
 use crate::files::load_json;
 use crate::json::{Object, Value};
 use crate::listing::{default_excluded, listing_of};
@@ -279,7 +279,7 @@ pub fn citation(root: &Path, relative: &str, start: &str, end: &str) -> Result<O
     reference.insert("content_sha256", Value::Str(sha256_of(&content)));
     reference.insert(
         "excerpt_sha256",
-        Value::Str(sha256_of(rows[first - 1..last].concat().as_bytes())),
+        Value::Str(excerpt_digest(&rows[first - 1..last])),
     );
     Ok(reference)
 }
@@ -297,9 +297,7 @@ pub fn excerpt_starts(root: &Path, relative: &str, length: usize, excerpt: &str)
         return Vec::new();
     }
     (1..=rows.len() + 1 - length)
-        .filter(|start| {
-            sha256_of(rows[start - 1..start - 1 + length].concat().as_bytes()) == excerpt
-        })
+        .filter(|start| excerpt_matches(excerpt, &rows[start - 1..start - 1 + length]))
         .collect()
 }
 

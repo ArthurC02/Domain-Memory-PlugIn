@@ -116,5 +116,10 @@ pub fn init_registry(output: &Path) -> Result<(), String> {
             ));
         }
     }
-    create_concept_layout(output)
+    create_concept_layout(output)?;
+    write_text(&output.join(".gitattributes"), BYTE_EXACT_ATTRIBUTES)
 }
+
+/// Every file of a Domain Memory is written with LF endings; this keeps a
+/// checkout that converts line endings from rewriting them.
+const BYTE_EXACT_ATTRIBUTES: &str = "# Domain Memory files are written byte-exact; keep every checkout from converting them.\n* -text\n";

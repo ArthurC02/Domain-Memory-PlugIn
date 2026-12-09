@@ -1,18 +1,18 @@
 {
   "format": "domain-memory-engine-binaries/v1",
-  "source_sha256": "3a06b03b84de6df4863807cf2ceb88b8d30480b8d02ea2396264b1def0c053bf",
+  "source_sha256": "52faff42cb00d7df65298a7bb15d22b94feeeb1edf6f62ed343fed00e244b0ec",
   "binaries": {
     "linux-x86_64/domain-memory": {
       "target": "x86_64-unknown-linux-musl",
-      "sha256": "a0ce28ef2bd694fed04a004a21e7284246efc015ae645632cfbb6a6fe056c72e"
+      "sha256": "6a2011a3ded0a386950a2de0c1e8d0696bba81cc27d2c93faafb9a84d60a44b9"
     },
     "macos-universal/domain-memory": {
       "target": "universal2-apple-darwin",
-      "sha256": "6848746ca28530c99461dfe56cc3c71f8ab8c45e8b364c8d06c8e129514af13e"
+      "sha256": "fb6793d0c9db412f8e88e89ceb8763b80cc5fbc990bffb725a5b1ad77f758361"
     },
     "windows-x86_64/domain-memory.exe": {
       "target": "x86_64-pc-windows-gnullvm",
-      "sha256": "70141abfb49d86f27ef93d866ed1efb14e5ec13b461781bc461ebd8f5e6cafad"
+      "sha256": "26a3bd7401caa00452c9a0d8198dd2c4aca08b7abf53c278d7ae51d53fd1e565"
     }
   }
 }

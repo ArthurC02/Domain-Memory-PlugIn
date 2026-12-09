@@ -186,8 +186,11 @@ fn probe_summary(
         ));
     }
     if status == "stale" {
+        if let Some(reason) = result.get("reason") {
+            return Ok(format!("{where_}: stale: {}.", str_of(reason)));
+        }
         return Ok(format!(
-            "{where_}: stale. {} selected sources gained, lost or renamed files ({}); run refresh-sources, then have a developer run confirm-sources.",
+            "{where_}: stale. {} selected sources are gone ({}); choose the selection again with refine-sources, then have a developer run confirm-sources.",
             length_of(result, "changed_sources"),
             named(result, "changed_sources")
         ));

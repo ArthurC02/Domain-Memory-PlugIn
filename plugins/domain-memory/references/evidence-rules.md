@@ -18,7 +18,7 @@ Every citation has one of these kinds, derived from the confirmed source map whe
 - A citation outside every selected path is recorded as `unclassified`: the confirmed corpus does not cover it, not that the citation is wrong.
 - `verify-evidence` counts results by kind, so a reviewer can see when a conclusion rests only on implementation.
 
-Build every citation with `cite`. It records a cited-line digest, which is what makes the citation checkable. The line numbers locate the excerpt; the cited-line digest is what it says.
+Build every citation with `cite`. It records a cited-line digest, which is what makes the citation checkable. The digest reads every CRLF line ending as LF, so the same committed lines cite alike on a checkout that converts line endings and on one that does not; a citation recorded before 7.5.0 over a checkout's own bytes still verifies on either. The line numbers locate the excerpt; the cited-line digest is what it says.
 
 - When the cited lines no longer hold the excerpt but it occurs exactly once elsewhere in the file, because lines were added or removed above it, `verify-evidence` reports it `shifted` with the lines where it now sits; the fact still holds, so this does not fail and needs no Change Package of its own.
 - Re-cite every shifted citation in the Registry with `refresh-citations`. It writes the lines where each excerpt now sits, leaves the path and the cited-line digest alone, and needs no review, because a shifted citation is reported only where the excerpt occurs exactly once in the file. Run it after a refactoring, so the stored lines stay a reliable way to navigate.

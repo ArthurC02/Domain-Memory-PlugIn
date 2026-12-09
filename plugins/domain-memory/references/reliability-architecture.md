@@ -20,7 +20,7 @@ No command executes text from an evidence source. A test or counterfactual comma
 
 A Registry revision is one SHA-256 digest over the canonical JSON of every asset and the policy. Formatting changes therefore do not invalidate a review, and a policy change does: a base revision captured before it is stale, and approvals taken against it must be sought again.
 
-A citation is an object, `{path, lines, excerpt_sha256}`, never a bare `path:line`, so `verify-evidence` can say of each one whether the cited lines still stand. The source map holds a digest and a listing of every selected file, so `verify-sources` tells the selection moving from a file changing inside, and a changed source root alone invalidates no unrelated evidence.
+A citation is an object, `{path, lines, excerpt_sha256}`, never a bare `path:line`, so `verify-evidence` can say of each one whether the cited lines still stand. The source map holds a digest and a listing of every selected file, so `verify-sources` reports files added, removed or edited under a selected path as information; only a selected path that is gone, or changed rules for picking files under the paths, makes the selection stale, because a developer confirms which paths are sources and how files are picked under them, not each file, and a changed source root alone invalidates no unrelated evidence.
 
 ## State model
 

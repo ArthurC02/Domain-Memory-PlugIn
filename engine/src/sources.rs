@@ -861,10 +861,13 @@ fn compare_snapshots(
             entry.insert("status", Value::Str("missing".to_string()));
             changed.push(Value::Object(entry));
         } else if selection_moved(snapshot, current) {
-            entry.insert("status", Value::Str("changed".to_string()));
+            // The confirmation covers the selected paths and the rules that pick
+            // files under them, not each file: a file added, removed or renamed
+            // under a selected path is reported, and needs no new confirmation.
+            entry.insert("status", Value::Str("listing-changed".to_string()));
             entry.insert("expected", Value::Object((*snapshot).clone()));
             entry.insert("actual", current.to_value());
-            changed.push(Value::Object(entry));
+            drifted.push(Value::Object(entry));
         } else if snapshot.get("digest").and_then(Value::as_str) != Some(current.digest.as_str()) {
             entry.insert("status", Value::Str("content-changed".to_string()));
             drifted.push(Value::Object(entry));
@@ -969,6 +972,16 @@ pub fn verify_source_map(
         .iter()
         .filter_map(Value::as_object)
         .collect();
+    if rules_changed(&source_map, policy) {
+        let mut result = verdict(
+            "stale",
+            &selection_status,
+            "the source policy's include, exclude or excluded directories changed since the selection was recorded, \
+             so it picks other files; run refresh-sources, then have a developer run confirm-sources",
+        );
+        result.insert("changed_sources", Value::Array(Vec::new()));
+        return Ok(result);
+    }
     let (changed, drifted) = compare_snapshots(&root, &snapshots, policy)?;
     if let Some(policy) = policy {
         let joined: Vec<PathBuf> = selected.iter().map(|path| root.join(path)).collect();
@@ -999,6 +1012,37 @@ pub fn verify_source_map(
         strings(&discovered_but_gone(&root, &source_map)?),
     );
     Ok(result)
+}
+
+/// The rules that pick files under the selected paths: what a confirmation
+/// covers beside the paths themselves. None without a policy.
+fn selection_rules(policy: Option<&Object>) -> Option<Value> {
+    let policy = policy.filter(|policy| policy.iter().next().is_some())?;
+    let section = policy.get("source_policy").and_then(Value::as_object);
+    let mut rules = Object::new();
+    for key in ["include", "exclude"] {
+        rules.insert(
+            key,
+            section
+                .and_then(|section| section.get(key))
+                .cloned()
+                .unwrap_or(Value::Null),
+        );
+    }
+    rules.insert(
+        "excluded_directories",
+        Value::Array(Profile::of_policy(Some(policy)).excluded_directories),
+    );
+    Some(Value::Object(rules))
+}
+
+/// Whether the map records rules other than the policy's own; a map
+/// recorded before the rules were kept cannot tell, so it reads as unchanged.
+fn rules_changed(source_map: &Object, policy: Option<&Object>) -> bool {
+    match (source_map.get("selection_rules"), selection_rules(policy)) {
+        (Some(recorded), Some(current)) => !equal(recorded, &current),
+        _ => false,
+    }
 }
 
 fn sorted_difference(left: &HashSet<String>, right: &HashSet<String>) -> Vec<String> {
@@ -1208,18 +1252,19 @@ pub fn probe_sources(
     {
         return Ok(invalid);
     }
-    let mut result = if git_shows_no_change(root, &source_map)? {
-        let mut unchanged = Object::new();
-        unchanged.insert("status", Value::Str("current".to_string()));
-        unchanged.insert("selection_status", selection_status);
-        unchanged.insert("changed_sources", Value::Array(Vec::new()));
-        unchanged.insert("checked", Value::Str("git".to_string()));
-        unchanged
-    } else {
-        let mut hashed = verify_source_map(root, source_map_path, policy)?;
-        hashed.insert("checked", Value::Str("hash".to_string()));
-        hashed
-    };
+    let mut result =
+        if !rules_changed(&source_map, policy) && git_shows_no_change(root, &source_map)? {
+            let mut unchanged = Object::new();
+            unchanged.insert("status", Value::Str("current".to_string()));
+            unchanged.insert("selection_status", selection_status);
+            unchanged.insert("changed_sources", Value::Array(Vec::new()));
+            unchanged.insert("checked", Value::Str("git".to_string()));
+            unchanged
+        } else {
+            let mut hashed = verify_source_map(root, source_map_path, policy)?;
+            hashed.insert("checked", Value::Str("hash".to_string()));
+            hashed
+        };
     if result.get("status").and_then(Value::as_str) != Some("current") {
         return Ok(result);
     }
@@ -1296,7 +1341,9 @@ pub fn discovery_drift_note(
     let advice = if drifted_only {
         refresh_listing_advice(registry_root, repo_root)
     } else {
-        format!("the selection is {status}, so run refresh-sources, then confirm-sources")
+        format!(
+            "the selection is {status}, so bring it up to date (refine-sources for a selected path that is gone, refresh-sources for changed rules), then confirm-sources"
+        )
     };
     let verdict = if drifted_only {
         "the selected sources are current and the check passes; only "
@@ -1444,6 +1491,9 @@ pub fn selected_source_map(
         }
         source_map.insert("source_policy_report", Value::Object(report));
     }
+    if let Some(rules) = selection_rules(policy) {
+        source_map.insert("selection_rules", rules);
+    }
     let kinds = source_kinds(&source_map, &chosen);
     source_map.insert("source_kinds", Value::Object(kinds));
     source_map.insert(
@@ -1508,9 +1558,9 @@ pub fn confirm_sources(
     let status = status_of(&freshness);
     if status == "stale" {
         return Err(Raised::Value(format!(
-            "the selected sources have moved since this map was written, so confirming it would attest to a corpus \
-             that is no longer there; refresh the map first, then confirm what the developer actually looked at: {}",
-            changed_paths(&freshness).join(", ")
+            "the selection is no longer the one this map recorded, so confirming it would attest to a corpus \
+             that is not there; bring the map up to date first, then confirm what the developer actually looked at: {}",
+            selection_trouble(&freshness)
         )));
     }
     if status != "current" {
@@ -1602,7 +1652,18 @@ pub fn refresh_sources(
 ) -> Result<Object, Raised> {
     let selected = selected_paths_of(root, repo_root)?;
     let joined: Vec<PathBuf> = selected.iter().map(|item| under(repo_root, item)).collect();
-    let source_map = selected_source_map(repo_root, &joined, policy, None)?;
+    let mut source_map = selected_source_map(repo_root, &joined, policy, None)?;
+    // The same paths under the same rules: a confirmation of them still holds.
+    let before = load_json(&root.join("source-map.json"))?;
+    if before.get("selection_status").and_then(Value::as_str) == Some("developer-confirmed")
+        && !rules_changed(&before, policy)
+    {
+        for key in ["selection_status", "confirmed_by", "confirmed_at"] {
+            if let Some(value) = before.get(key) {
+                source_map.insert(key, value.clone());
+            }
+        }
+    }
     let event = audit_event(
         "refresh-sources",
         vec![(
@@ -1645,7 +1706,7 @@ pub fn refresh_listing(
     let verdict = verify_source_map(repo_root, &path, policy)?;
     if status_of(&verdict) != "current" {
         return Err(Raised::Value(format!(
-            "the selection is {}: {}; run refresh-sources, then confirm-sources",
+            "the selection is {}: {}; bring it up to date (refine-sources for a selected path that is gone, refresh-sources for changed rules), then confirm-sources",
             status_of(&verdict),
             selection_trouble(&verdict)
         )));
@@ -1704,8 +1765,17 @@ pub fn refine_sources(
     Ok(source_map)
 }
 
-pub fn refresh_confirmation_notice(selected_paths: &[String]) -> String {
+pub fn refresh_confirmation_notice(
+    selected_paths: &[String],
+    confirmed_by: Option<&str>,
+) -> String {
     let count = selected_paths.len();
+    if let Some(confirmed_by) = confirmed_by {
+        return format!(
+            "Snapshots refreshed; the selection stays confirmed by {confirmed_by}: {}",
+            selected_paths.join(", ")
+        );
+    }
     let demonstrative = if count == 1 { "this" } else { "these" };
     format!(
         "Selection reset to agent-asserted; confirm {demonstrative} {}: {}",
@@ -1716,8 +1786,31 @@ pub fn refresh_confirmation_notice(selected_paths: &[String]) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::Profile;
+    use super::{Profile, rules_changed, selection_rules};
     use crate::json;
+
+    #[test]
+    fn a_confirmation_goes_stale_when_the_rules_change_not_the_files() {
+        let policy = |exclude: &str| {
+            json::parse(&format!(
+                r#"{{"source_policy": {{"include": ["**"], "exclude": [{exclude}]}}}}"#
+            ))
+            .unwrap()
+            .as_object()
+            .unwrap()
+            .clone()
+        };
+        let recorded = policy("");
+        let mut map = crate::json::Object::new();
+        assert!(
+            !rules_changed(&map, Some(&recorded)),
+            "a map without rules cannot tell"
+        );
+        map.insert("selection_rules", selection_rules(Some(&recorded)).unwrap());
+        assert!(!rules_changed(&map, Some(&recorded)));
+        assert!(rules_changed(&map, Some(&policy("\"*.md\""))));
+        assert!(!rules_changed(&map, None));
+    }
 
     #[test]
     fn a_declared_profile_names_test_roots_boundary_directories_and_gates() {

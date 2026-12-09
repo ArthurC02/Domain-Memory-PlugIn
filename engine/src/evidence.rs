@@ -141,7 +141,10 @@ impl Verifier {
             ]);
         };
         let (first, last) = (to_index(start), to_index(end));
-        if excerpt.as_str() != Some(sha256_of(&rows[first - 1..last]).as_str()) {
+        if !excerpt
+            .as_str()
+            .is_some_and(|recorded| excerpt_matches(recorded, &rows[first - 1..last]))
+        {
             return self.moved_or_stale(excerpt, path_text, rows, span(start, end));
         }
         let mut current = verdict(&[("status", "current"), ("path", path_text)]);
@@ -215,10 +218,9 @@ impl Verifier {
             let mut found: HashMap<String, Vec<usize>> = HashMap::new();
             if length <= rows.len() {
                 for start in 1..=rows.len() + 1 - length {
-                    found
-                        .entry(sha256_of(&rows[start - 1..start - 1 + length]))
-                        .or_default()
-                        .push(start);
+                    for digest in excerpt_digests(&rows[start - 1..start - 1 + length]) {
+                        found.entry(digest).or_default().push(start);
+                    }
                 }
             }
             found
@@ -681,8 +683,51 @@ fn to_index(digits: &str) -> usize {
     digits.parse().expect("checked against the row count")
 }
 
-fn sha256_of(rows: &[String]) -> String {
-    format!("sha256:{}", hex_digest(rows.concat().as_bytes()))
+fn sha256_of(text: &str) -> String {
+    format!("sha256:{}", hex_digest(text.as_bytes()))
+}
+
+/// The digest a citation records: the rows with every CRLF ending read as LF,
+/// so a checkout that converts line endings cites the same committed lines alike.
+pub fn excerpt_digest(rows: &[String]) -> String {
+    let mut text = String::new();
+    for row in rows {
+        match row.strip_suffix("\r\n") {
+            Some(line) => {
+                text.push_str(line);
+                text.push('\n');
+            }
+            None => text.push_str(row),
+        }
+    }
+    sha256_of(&text)
+}
+
+/// Every digest that still matches these rows: the LF form `excerpt_digest`
+/// records, the bytes as checked out, and the CRLF form, which a citation
+/// recorded over raw bytes before 7.5.0 holds when it was made on a CRLF checkout.
+pub fn excerpt_digests(rows: &[String]) -> Vec<String> {
+    let crlf: String = rows
+        .iter()
+        .map(|row| match row.strip_suffix('\n') {
+            Some(line) if !line.ends_with('\r') => format!("{line}\r\n"),
+            _ => row.clone(),
+        })
+        .collect();
+    let mut found = vec![
+        excerpt_digest(rows),
+        sha256_of(&rows.concat()),
+        sha256_of(&crlf),
+    ];
+    found.sort();
+    found.dedup();
+    found
+}
+
+pub fn excerpt_matches(recorded: &str, rows: &[String]) -> bool {
+    excerpt_digests(rows)
+        .iter()
+        .any(|digest| digest == recorded)
 }
 
 pub fn rows(content: &[u8]) -> Vec<String> {
@@ -837,5 +882,22 @@ mod tests {
                 Some("rule.md".to_string())
             )
         );
+    }
+}
+
+#[cfg(test)]
+mod line_ending_tests {
+    use super::{excerpt_digest, excerpt_matches, rows};
+
+    #[test]
+    fn a_citation_reads_alike_on_lf_and_crlf_checkouts() {
+        let lf = rows(b"fn a() {\n    rule();\n}\n");
+        let crlf = rows(b"fn a() {\r\n    rule();\r\n}\r\n");
+        assert_eq!(excerpt_digest(&lf[1..3]), excerpt_digest(&crlf[1..3]));
+        let made_on_crlf_before = super::sha256_of(&crlf[1..3].concat());
+        assert!(excerpt_matches(&made_on_crlf_before, &lf[1..3]));
+        let made_on_lf_before = super::sha256_of(&lf[1..3].concat());
+        assert!(excerpt_matches(&made_on_lf_before, &crlf[1..3]));
+        assert!(!excerpt_matches(&excerpt_digest(&lf[0..1]), &lf[1..2]));
     }
 }

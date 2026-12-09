@@ -2,6 +2,19 @@
 
 Notable changes to the Domain Memory plugin, newest first. The format follows Keep a Changelog, and versions follow Semantic Versioning: a minor version adds or changes behavior, a patch version only fixes it. Versions before 0.10.0 are recorded in the repository history only.
 
+## 7.5.0
+
+A citation and a confirmation each attest to what they are about, and no longer to the checkout or to each file.
+
+### Changed
+
+- A citation's `excerpt_sha256` reads every CRLF line ending as LF. Until now it hashed the working copy's bytes, so where Git converts line endings (`core.autocrlf`, `eol` attributes), the same committed lines hashed differently per platform, and a citation made on one checkout read `stale` on another. A citation recorded before this release still verifies on either checkout: `verify-evidence`, `relocate-evidence` and the `shifted` search accept the LF form, the bytes as checked out, and the CRLF form.
+- `confirm-sources` attests to the selection, the selected paths and the include and exclude rules that pick files under them, not to each file. A file added, removed or renamed under a selected path is reported in `content_changed` as `listing-changed` and leaves the map `current`. Until now it made the map `stale`, and in an active repository, where almost every change adds a file, that asked the source authority again for a decision that had not changed. The map now records the rules as `selection_rules`. A selected path that is gone, or a policy whose `include`, `exclude` or `excluded_directories` differ from the recorded rules, makes it `stale`, and the messages name the command for each: `refine-sources` for a path, `refresh-sources` for rules. `refresh-sources` keeps a developer's confirmation when the rules are unchanged, since it re-snapshots the same paths under the same rules, and resets it when they changed.
+
+### Added
+
+- `init-domain-memory` writes a `.gitattributes` holding `* -text` in the Domain Memory, so a checkout that converts line endings leaves its files as written. Reading a Registry never depended on its line endings; the attribute keeps a converting checkout from rewriting every file on the next write. A Domain Memory made before this release takes the same file by hand.
+
 ## 7.4.1
 
 ### Fixed

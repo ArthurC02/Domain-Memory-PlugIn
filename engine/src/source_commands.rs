@@ -197,7 +197,13 @@ pub fn refresh_sources(invocation: &Invocation) -> Result<i32, String> {
     let source_map = sources::refresh_sources(&registry_root, &repo_root, policy.as_ref())?;
     emit_stdout(&format!(
         "{}\n",
-        sources::refresh_confirmation_notice(&selected_of(&source_map))
+        sources::refresh_confirmation_notice(
+            &selected_of(&source_map),
+            (source_map.get("selection_status").and_then(Value::as_str)
+                == Some("developer-confirmed"))
+            .then(|| source_map.get("confirmed_by").and_then(Value::as_str))
+            .flatten()
+        )
     ));
     Ok(0)
 }
