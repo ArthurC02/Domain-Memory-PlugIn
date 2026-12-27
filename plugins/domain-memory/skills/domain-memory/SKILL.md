@@ -1,6 +1,6 @@
 ---
 name: domain-memory
-description: "Route domain-driven development work to the smallest Domain Memory capability: read the reviewed model before coding, extract it from a requirement or code, design a material change as a Change Package, keep the Registry current after implementation, review its consistency, or review a branch through it."
+description: "Routes domain-driven development work to the smallest Domain Memory capability: reading the reviewed model before coding, extracting it from a requirement or code, designing a material change as a Change Package, keeping the Registry current after implementation, reviewing its consistency, or reviewing a branch through it."
 license: MIT
 compatibility: "Part of the Domain Memory plugin: needs git and the domain-memory executable the plugin bundles (Linux x86-64, macOS, Windows x86-64), and reads the plugin's shared references through ../../ links."
 ---

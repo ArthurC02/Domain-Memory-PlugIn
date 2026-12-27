@@ -2,6 +2,15 @@
 
 Notable changes to the Domain Memory plugin, newest first. The format follows Keep a Changelog, and versions follow Semantic Versioning: a minor version adds or changes behavior, a patch version only fixes it. Versions before 0.10.0 are recorded in the repository history only.
 
+## 7.5.1
+
+The Skills and long references follow the Agent Skills authoring guidance.
+
+### Fixed
+
+- Every Skill `description` is written in the third person ("Reads the reviewed Domain Registry before coding" in place of "Read the reviewed…"). The description is injected into the host's system prompt to choose a Skill, and the authoring guidance asks for one consistent voice there.
+- `AGENTS.md` and `references/getting-started.md`, both over 100 lines, open with a list of their sections, so an Agent reading part of the page can see what the rest holds.
+
 ## 7.5.0
 
 A citation and a confirmation each attest to what they are about, and no longer to the checkout or to each file.

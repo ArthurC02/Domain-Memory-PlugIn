@@ -4,6 +4,8 @@ Ten minutes from an empty repository to a cited candidate fact, and to the check
 
 You need `git` and the executable: [install one](../README.md#install), or use `scripts/domain-memory` in this plugin folder. The commands below call it `domain-memory`.
 
+Steps: [1. a repository with some code](#1-a-repository-with-some-code), [2. ask what it has](#2-ask-what-the-repository-has), [3. choose the sources](#3-choose-the-sources), [4. start the Domain Memory](#4-start-the-domain-memory), [5. cite a rule](#5-cite-the-code-that-enforces-a-rule), [6. propose it](#6-propose-the-rule-as-a-candidate), [7. notice drift](#7-notice-when-the-code-moves-away), [next](#next).
+
 ## 1. A repository with some code
 
 Copy the sample into a fresh git repository and change into it:

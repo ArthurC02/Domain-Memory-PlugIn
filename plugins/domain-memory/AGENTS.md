@@ -4,6 +4,8 @@ A file-backed Registry of reviewed domain facts, and the commands that read it a
 
 New to Domain Memory? [Getting started](references/getting-started.md) runs the first commands on a sample repository. Read this page once. Then [the router](skills/domain-memory/SKILL.md) chooses the capability for the work at hand, [references/script-api.md](references/script-api.md) holds every command with what it guarantees and how it refuses, and [references/host-integration.md](references/host-integration.md) is for a host that dispatches work to several Agents. To change the plugin itself, read [CONTRIBUTING.md](https://github.com/ArthurC02/Domain-Memory-PlugIn/blob/main/CONTRIBUTING.md) in its source repository.
 
+On this page: [two rules](#two-rules-that-hold-whoever-is-reading), [what is on disk](#what-is-on-disk), [how a fact changes](#how-a-fact-changes), [running the commands](#running-the-commands), [words you will meet](#words-you-will-meet), [common tasks](#common-tasks), [mistakes that cost a redo](#mistakes-that-cost-a-redo).
+
 ## Two rules that hold whoever is reading
 
 - Run `readiness --repo-root <repo>` before anything else. It is read-only, finds the Domain Memory the repository holds by itself (`--registry-root` chooses among several, or names one outside the repository), tells an empty repository from a greenfield design, a brownfield implementation and a memory whose evidence has died, and names the capability to start with. Its signals route your work; they are not domain facts.
