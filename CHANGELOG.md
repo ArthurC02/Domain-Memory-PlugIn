@@ -8,7 +8,7 @@ The version numbering restarts at 0.0.1. The plugin, its Skills and its engine a
 
 ### Changed
 
-- The plugin's version is 0.0.1, and every release is a tag `v0.0.<n>` until the numbering says otherwise. The former tags `v6.3.0` to `v7.5.1` and their GitHub Releases are deleted: a pin on one of them, in `tools` configuration, a `.claude/settings.json` marketplace `ref`, a `uses:` line or `DOMAIN_MEMORY_VERSION`, stops resolving and needs `v0.0.1`.
+- The plugin's version is 0.0.1, and every release is a tag `v0.0.<n>` until the numbering says otherwise. The former tags `v6.3.0` to `v7.5.1` and their GitHub Releases are deleted: a pin on one of them, in `tools` configuration, a `.claude/settings.json` marketplace `ref`, a `uses:` line or `DOMAIN_MEMORY_VERSION`, stops resolving and needs `v0.0.1`. `claude plugin marketplace update` fails while a marketplace `ref` names a deleted tag, whether in a project's `.claude/settings.json` or the user settings' `extraKnownMarketplaces`: change the `ref` to `v0.0.1`, run `claude plugin marketplace add ArthurC02/Domain-Memory-PlugIn#v0.0.1`, reinstall the plugin, and restart the session so the Skills load.
 - The release workflow marks each new release as the latest, so `releases/latest` follows the newest release and not the highest version number.
 
 ## Former 7.5.1
